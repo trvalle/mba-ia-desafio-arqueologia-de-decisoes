@@ -4,7 +4,7 @@ Entrega do módulo **Design Docs com IA**: reconstrução de decisões entre 201
 
 ## Como navegar
 
-1. [Índice das 15 ADRs](docs/adrs/README.md): linha do tempo, status, grafo de relações e sete candidatos descartados pelos 3 Es.
+1. [Índice das 14 ADRs](docs/adrs/README.md): linha do tempo, status, grafo de relações e oito candidatos descartados pelos 3 Es.
 2. [HLD atual](docs/HLD.md): arquitetura, interfaces, dados, operação e riscos conferidos no código.
 3. C4 em PlantUML: [C1 — contexto](docs/c4/horalis-c1.puml), [C2 — containers](docs/c4/horalis-c2.puml) e [C3 — componentes](docs/c4/horalis-c3.puml).
 4. [Auditoria e rastreabilidade](docs/adrs/auditoria.md): critérios, método de validação e limites da evidência.
@@ -79,7 +79,7 @@ Também corrigimos caminhos relativos gerados com um nível a mais. Já a diverg
 
 ## Validação e reprodução
 
-A [auditoria](docs/adrs/auditoria.md) detalha os resultados. A contagem de verificações mecânicas não equivale a cobertura semântica nem a nota. Os 15 candidatos foram revisados nas fontes públicas; a lista privada do professor não está disponível.
+A [auditoria](docs/adrs/auditoria.md) detalha os resultados. A contagem de verificações mecânicas não equivale a cobertura semântica nem a nota. As 14 ADRs foram revisadas nas fontes públicas; a lista privada do professor não está disponível.
 
 Em um clone completo, estes comandos reproduzem os gates essenciais (Git e Java necessários; obtenha `plantuml.jar` das [releases oficiais](https://github.com/plantuml/plantuml/releases)):
 
@@ -98,6 +98,12 @@ git log main --oneline -- app/Tenancy/TenantScope.php
 ```
 
 A numeração das migrations antigas não é prova da data de adoção de uma biblioteca. Da mesma forma, testes existentes são evidência de intenção/contratos, não resultados de execução desta entrega. Não foram executados testes PHP nem testes de carga, pois o escopo é documentação e o código foi preservado.
+
+## Reauditoria antes da submissão
+
+A pedido do usuário, o enunciado completo foi relido e a entrega foi novamente confrontada com fontes, diffs e código. A revisão anterior não foi tomada como prova. Esta rodada corrigiu consequências inferidas nas ADRs 003/007, a fronteira do armazenamento entre C1/C2 e a afirmação abrangente sobre ausência de métricas no HLD: o código possui relatório de faltas e resumo por status, embora não prove uma plataforma de monitoramento.
+
+A antiga ADR-015 foi reclassificada como refatoração interna e incluída na triagem pelos 3 Es; o serviço de disponibilidade continua descrito no HLD/C3. O conjunto final tem 14 ADRs e oito exclusões, sem lacunas na numeração. A revisão também abriu o índice no próprio GitHub e confirmou o Mermaid renderizado. Os validadores foram reforçados para campos/seções exatos, datas ligadas à decisão e comparação completa do índice/grafo, além dos testes já executados.
 
 ## Entrega e limitações
 

@@ -10,7 +10,7 @@ Atender clínicas em uma aplicação compartilhada: painel web para a equipe, AP
 
 O sistema permanece um [monólito Laravel com Blade](adrs/ADR-001-monolito.md), em PHP 8.2/Laravel 10 conforme [composer.json](../composer.json) e [Dockerfile](../docker/Dockerfile). Painel e [API REST versionada](adrs/ADR-005-api-rest-versionada.md) compartilham modelos Eloquent e serviços. PostgreSQL usa `search_path=public`, com [isolamento lógico por tenant_id](adrs/ADR-011-tenancy-tenant-id.md). Redis atende filas, cache e [sessões](adrs/ADR-009-sessoes-redis.md). Anexos usam explicitamente [o disco S3](adrs/ADR-008-anexos-s3.md), mesmo com `FILESYSTEM_DISK=local` no exemplo de ambiente.
 
-A [migração para AWS](adrs/ADR-007-infraestrutura-aws.md) consta dos rastros de 2021 (RDS, ElastiCache e balanceador), mas não há IaC ou inventário atual de produção. Os diagramas representam os processos e integrações comprovados no HEAD; o C2 explicita o Compose de desenvolvimento. Não se presume número atual de réplicas nem garantias de disponibilidade da AWS.
+A [migração para AWS](adrs/ADR-007-infraestrutura-aws.md) consta dos rastros de 2021 (RDS, ElastiCache e balanceador), mas não há IaC ou inventário atual de produção. Os diagramas representam os processos e integrações comprovados no HEAD; o C1 trata a Horalis como a fronteira de software que inclui o armazenamento de anexos, e o C2 detalha os sete serviços do Compose de desenvolvimento dentro dessa mesma fronteira. O download direto do navegador para o serviço `s3` aparece explicitamente no C2; não significa que os bytes atravessem o PHP. Não se presume número atual de réplicas nem garantias de disponibilidade da AWS.
 
 Consulte [C1 — contexto](c4/horalis-c1.puml), [C2 — containers](c4/horalis-c2.puml) e [C3 — componentes da aplicação](c4/horalis-c3.puml).
 
@@ -40,7 +40,7 @@ Os sete serviços de [docker-compose.yml](../docker-compose.yml) são:
 | Autenticação e tenancy | [LoginController](../app/Http/Controllers/Auth/LoginController.php), [AuthController da API](../app/Http/Controllers/Api/V1/AuthController.php), [IdentificarTenant](../app/Http/Middleware/IdentificarTenant.php) e [TenantScope](../app/Tenancy/TenantScope.php). |
 | Painel | Controllers em `app/Http/Controllers/` e views em `resources/views/`: agenda, pacientes, profissionais, anexos e visualização da lista de espera. |
 | API V1 | Controllers em `app/Http/Controllers/Api/V1/` e [AgendamentoResource](../app/Http/Resources/AgendamentoResource.php): horários, agendamentos, cancelamento e reagendamento. |
-| Disponibilidade | [app/Agenda/Disponibilidade.php](../app/Agenda/Disponibilidade.php): horários livres, conflitos e dias bloqueados; compartilhado entre painel e API conforme [ADR-015](adrs/ADR-015-disponibilidade-compartilhada.md). |
+| Disponibilidade | [app/Agenda/Disponibilidade.php](../app/Agenda/Disponibilidade.php): horários livres, conflitos e dias bloqueados; componente interno compartilhado entre painel e API. |
 | Persistência e proteção de campos | [Models](../app/Models/), `BelongsToTenant`, casts `encrypted` e [HashCpf](../app/Criptografia/HashCpf.php); [ADR-010](adrs/ADR-010-criptografia-campos.md). |
 | Anexos | [ArmazenamentoAnexos](../app/Anexos/ArmazenamentoAnexos.php): objetos em S3 e URLs temporárias; metadados no banco. |
 | Eventos internos | [AgendamentoStatusAlterado](../app/Events/AgendamentoStatusAlterado.php), [RegistrarMudancaDeStatus](../app/Listeners/RegistrarMudancaDeStatus.php) e [AvisarListaEspera](../app/Listeners/AvisarListaEspera.php); [ADR-012](adrs/ADR-012-eventos-agendamento.md). |
@@ -50,7 +50,7 @@ Os sete serviços de [docker-compose.yml](../docker-compose.yml) são:
 
 **Painel:** navegador → Nginx → PHP-FPM → middleware `web` → autenticação por sessão → `IdentificarTenant` → controller → serviços/modelos → PostgreSQL → Blade/HTML. O tenant vem do `tenant_id` do usuário autenticado, não de um parâmetro livre da tela. O escopo global limita as consultas quando o contexto está ativo.
 
-**API:** cliente móvel → `/api/v1/...` → throttle → [Sanctum](adrs/ADR-006-autenticacao-sanctum.md) → tenant do dono do token → controller → modelos/serviço de disponibilidade → JSON. O login recebe o slug `clinica` para localizar o paciente. As chamadas protegidas não exigem o antigo `X-Clinica`. Na criação, a API abre transação e bloqueia a linha do profissional com `lockForUpdate`; retorna 409 para conflito e 422 para horário fora da agenda. Com `reagendar_de`, cria o novo agendamento e cancela o anterior na mesma transação. O painel consulta conflitos, mas não usa a mesma transação/trava (ver riscos).
+**API:** cliente móvel → `/api/v1/...` → camada de middleware (throttle e, nas rotas protegidas, autenticação [Sanctum](adrs/ADR-006-autenticacao-sanctum.md) e identificação do tenant do autenticado) → controller → modelos/serviço de disponibilidade → JSON. Esse fluxo agrupa as responsabilidades, sem presumir a prioridade interna de execução dos middlewares do framework. O login recebe o slug `clinica` para localizar o paciente. As chamadas protegidas não exigem o antigo `X-Clinica`. Na criação, a API abre transação e bloqueia a linha do profissional com `lockForUpdate`; retorna 409 para conflito e 422 para horário fora da agenda. Com `reagendar_de`, cria o novo agendamento e cancela o anterior na mesma transação. O painel consulta conflitos, mas não usa a mesma transação/trava (ver riscos).
 
 **Mudança de status:** `Agendamento::alterarStatus` salva a mudança e dispara um evento PHP interno, somente se o status mudou. Os listeners são síncronos, sem `ShouldQueue`: um grava log; outro, no cancelamento, seleciona entradas da lista de espera, preenche `avisado_em` e grava log. Apesar do nome `AvisarListaEspera`, **não há envio de SMS/WhatsApp nem push nessa implementação**. Não é um barramento externo nem event sourcing.
 
@@ -87,6 +87,7 @@ Contrato conferido em [rotas web](../routes/web.php), [rotas API](../routes/api.
 |---|---|
 | `GET /health` | Público; responde `{"status":"ok"}`; não consulta dependências. |
 | `GET/POST /login`, `POST /logout` | Login/logout da equipe; sessão Redis e proteção CSRF do grupo web. |
+| `/` | Redireciona para `/agenda` no grupo autenticado e identificado por tenant. |
 | `GET /agenda`, `GET /agendamentos/novo`, `POST /agendamentos`, `PATCH /agendamentos/{id}/status` | Painel autenticado e tenant: consulta, criação e mudança de status. |
 | `GET /pacientes`, `GET /pacientes/busca`, `GET /pacientes/{id}`, `POST /pacientes` | Painel: listagem/busca nominal, busca por CPF, ficha e cadastro. |
 | `GET /profissionais`, `GET /lista-espera` | Listagens do painel. |
@@ -117,7 +118,7 @@ Há papéis no modelo `User`, mas [AuthServiceProvider](../app/Providers/AuthSer
 
 [config/logging.php](../config/logging.php) oferece vários canais; `.env.example` seleciona `stderr`. Portanto, rotação diária não é o canal ativo do ambiente de exemplo. Há logs de mudanças de status, avisos da lista de espera, fallback e envio no driver local; este último registra telefone e mensagem. [Handler](../app/Exceptions/Handler.php) integra exceções não tratadas ao Sentry; [config/sentry.php](../config/sentry.php) depende de DSN. O exemplo deixa DSN vazio e amostragem de traces em zero, logo não comprova envio de telemetria.
 
-Jobs esgotados usam `failed_jobs` via `database-uuids`. O comando de lembretes informa quantos jobs enfileirou. `/health` é liveness superficial; o healthcheck do `app` testa arquivo de prontidão, enquanto PostgreSQL e Redis têm probes próprias. Não há métricas de negócio, dashboards, alertas, tracing ativo ou logs centralizados comprovados pelo HEAD.
+Jobs esgotados usam `failed_jobs` via `database-uuids`. O comando de lembretes informa quantos jobs enfileirou. Há indicadores de negócio no código: [RelatorioFaltas](../app/Console/Commands/RelatorioFaltas.php) calcula contagens e taxa de faltas por profissional, e [AgendaController](../app/Http/Controllers/AgendaController.php) gera o resumo de agendamentos por status. Esses relatórios não demonstram um pipeline de monitoramento contínuo. `/health` é liveness superficial; o healthcheck do `app` testa arquivo de prontidão, enquanto PostgreSQL e Redis têm probes próprias. Não há exportador de métricas, dashboard de monitoramento, alertas, tracing ativo ou logs centralizados comprovados pela configuração local do HEAD.
 
 ## Riscos e lacunas
 

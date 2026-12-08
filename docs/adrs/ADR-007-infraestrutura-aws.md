@@ -23,7 +23,7 @@ RDS e ElastiCache passam a compor a operação relatada. Needs Input: disponibil
 
 ## Consequências negativas
 
-Os scripts de deploy VPS saem do repositório, de modo que o HEAD não contém a infraestrutura de produção reproduzível. Needs Input: custos, impactos e trade-offs deliberados da migração não foram recuperados.
+Needs Input: custos, impactos negativos e trade-offs da migração não foram recuperados. A remoção dos scripts da VPS prova uma mudança de implantação, mas não prova que falta de infraestrutura reproduzível tenha sido consequência discutida ou causada pela migração. As limitações atuais da documentação de produção ficam no [HLD](../HLD.md).
 
 ## Evidências e data
 

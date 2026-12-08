@@ -24,7 +24,7 @@ O Slack de 17/02 relata seleção em três segundos e o de 18/02 ausência de re
 
 ## Consequências negativas
 
-Introduz Redis, worker, falhas e reprocessamento operacionalmente separados, visíveis no compose e em failed_jobs. A proteção atual por cache com TTL e marcação após envio não prova entrega exatamente uma vez; a janela de falha é registrada como risco no HLD.
+A decisão acrescenta um container Redis e um worker dedicado, explicitamente acordados no Slack de 12/02/2020. Needs Input: não foram recuperados custos operacionais ou desvantagens avaliadas para a alternativa escolhida. A análise atual de entrega duplicada fica exclusivamente na seção de riscos do [HLD](../HLD.md).
 
 ## Evidências e data
 

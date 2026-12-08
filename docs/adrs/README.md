@@ -26,7 +26,6 @@ O código confirma mecanismos; os rastros sustentam motivos. O documento [ARQUIT
 | 012 | [Publicar mudanças de status como eventos internos](ADR-012-eventos-agendamento.md) | Accepted | 2022-10-04 |
 | 013 | [Rejeitar a adoção de Scout e Meilisearch após o experimento](ADR-013-rejeitar-meilisearch.md) | Rejected | 2023-06-06 |
 | 014 | [Priorizar WhatsApp direto com fallback para SMS](ADR-014-whatsapp-fallback.md) | Accepted | 2023-09-12 |
-| 015 | [Compartilhar regras de disponibilidade em serviço interno](ADR-015-disponibilidade-compartilhada.md) | Accepted | 2025-01-21 |
 
 ## Relações
 
@@ -48,7 +47,6 @@ flowchart TD
     A012["012 · Eventos internos"]
     A013["013 · Meilisearch · Rejected"]
     A014["014 · WhatsApp com fallback"]
-    A015["015 · Disponibilidade compartilhada"]
     A011 -->|supersedes| A002
     A011 -->|depends on| A010
     A014 -->|amends| A004
@@ -69,9 +67,12 @@ Aplicamos os **3 Es: estrutural, evidente e estável**. Uma alteração evidente
 | Validação do horário de fim — `bb17563` | Não, corrige validação de domínio local | Sim, diff do commit | Regra corrigida persiste | Correção funcional, não decisão estrutural |
 | Cores/layout do painel — `9a0c509`, `034da54` | Não, apresentação visual | Sim, views/CSS | Visual pode ser duradouro, mas não define arquitetura | Ajuste de UI sem mudança de fronteiras/integrações |
 | Campo de convênio — `bc6e413` | Campo funcional isolado, não novo modelo de isolamento | Sim, migration | Dado persistente | O incidente causado por seu deploy motiva a ADR-011; a inclusão do campo em si não é essa decisão |
+| Extração da disponibilidade para classe compartilhada — `e3b2252`, `a09664a`, `8cd4f7d`; [serviço atual](../../app/Agenda/Disponibilidade.php) | Altera organização interna; não há evidência suficiente de uma escolha arquitetural autônoma além da refatoração/reutilização | Sim, extração, consumidores e testes no Git | Sim, permanece no HEAD | Após reavaliação, tratamos como refatoração interna. O compartilhamento é relevante para o HLD/C3, mas não basta, neste caso, para afirmar uma decisão arquitetural histórica separada |
+
+A extração de disponibilidade de 2025 foi inicialmente registrada como ADR-015 e reclassificada nesta reauditoria. Há uma leitura defensável de mudança de estrutura em nível de componente, mas faltam evidências para distinguir essa intenção arquitetural de uma extração local de código. Preferimos documentar o fato no HLD/C3 e a triagem aqui; isso não afirma conhecer a classificação privada do professor. O histórico de 2024–2025 foi examinado mesmo sem gerar uma ADR para cada ano.
 
 ## Limites do levantamento
 
-As 15 ADRs não equivalem a uma promessa de inventário completo de toda decisão possível. Sentry (`2bc64ae`) é uma integração estrutural comprovada e aparece no HLD; ficou fora da seleção desta entrega, **não** foi classificado como caso proibido pelos 3 Es. Lembretes síncronos e armazenamento local são antecedentes documentados nas respectivas ADRs. GraphQL e microsserviço de agenda constam somente como planos de 2019, sem implementação encontrada no HEAD; push notification mencionada no chat tampouco comprova uma integração atual.
+As 14 ADRs não equivalem a uma promessa de inventário completo de toda decisão possível. Sentry (`2bc64ae`) é uma integração estrutural comprovada e aparece no HLD; ficou fora da seleção desta entrega, **não** foi classificado como caso proibido pelos 3 Es. Lembretes síncronos e armazenamento local são antecedentes documentados nas respectivas ADRs. GraphQL e microsserviço de agenda constam somente como planos de 2019, sem implementação encontrada no HEAD; push notification mencionada no chat tampouco comprova uma integração atual.
 
 A lista interna do avaliador não foi disponibilizada. A cobertura foi conferida contra código, histórico, rastros e critérios públicos, sem alegar acesso a essa lista.

@@ -18,7 +18,7 @@ System_Boundary(horalis, "Horalis - ambiente local versionado") {
   ContainerDb(s3, "s3", "Adobe S3Mock 4.7.0", "API S3 local :9090; bucket horalis-anexos")
 }
 Rel(equipe, nginx, "Usa painel", "HTTP / HTML :8080")
-Rel(paciente, mobile, "Opera o cliente", "Interface do app")
+Rel(paciente, mobile, "Opera o cliente", "UI / interacao local; protocolo de rede nao se aplica")
 Rel(mobile, nginx, "Consome /api/v1", "HTTP / JSON / Bearer :8080")
 Rel(nginx, app, "Encaminha requisicoes PHP", "FastCGI / TCP :9000")
 Rel(app, pg, "Consulta e persiste dados", "SQL / PDO pgsql / TCP :5432")
